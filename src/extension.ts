@@ -349,6 +349,8 @@ export default function superagentExtension(pi: ExtensionAPI): void {
   });
   registerManagerTool({
     name: "lane_start", label: "Start independent work", loadMode: "essential", approval: "exec",
+    // OpenAI strict tool schemas require every property, but model and preset are alternatives.
+    strict: false,
     description: "Start or reuse a lane at a verified cwd. Choose exactly one model or preset. Use the original sourceId; kickoff must be confirmed before work starts. Keep the original thread by default. For an explicitly separate topic, pass an authorized parent destination with threadId:null and no topicId; permitted cross-channel placement does not expand intake rights. Private chats without native threads use a logical topic. An explicit workflow applies only to this handoff. A returned lane ID is not completion.",
     parameters: Type.Object({
       sourceId: Type.String(), title: Type.String(), cwd: Type.String(),
@@ -472,6 +474,7 @@ export default function superagentExtension(pi: ExtensionAPI): void {
   }
   registerManagerTool({
     name: "lane_set_model", label: "Change an idle lane model", approval: "exec",
+    strict: false,
     description: "Explicitly change one idle lane's model or full native preset snapshot without changing global OMP settings, the head, or other lanes. Requires a received authorized sourceId, exactly one model/preset and modelReason. Refuses active work, approvals/services/goals or unresolved submissions. Uses durable intent and native readback; do not blindly repeat an uncertain change.",
     parameters: Type.Object({
       id: Type.String(), sourceId: Type.String(),

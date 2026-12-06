@@ -3,6 +3,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { toolWireSchema, validateToolArguments } from "@oh-my-pi/pi-ai";
+import { convertTools } from "@oh-my-pi/pi-ai/providers/openai-responses";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { cfgSkills } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
@@ -509,6 +510,17 @@ try {
     }
     const modelChoice = { model: { provider: "fixture", id: "chat" }, modelReason: "Known task requirements" };
     const kickoff = "I will inspect the workspace and verify the requested changes in this topic.";
+    const codex = buildModel({ ...compositionModel, provider: "openai-codex", api: "openai-codex-responses", id: "gpt-6.2-sol" });
+    for (const name of ["lane_start", "lane_set_model"]) {
+      const registeredTool = runner.getRegisteredTool(name);
+      assert(registeredTool);
+      const [wire] = convertTools([registeredTool.definition], true, codex);
+      assert(wire?.type === "function");
+      const required = wire.parameters?.required;
+      assert(Array.isArray(required));
+      assert(!required.includes("model") && !required.includes("preset"),
+        `${name} must allow Codex to omit the unselected model or preset`);
+    }
     for (const platform of ["discord", "telegram", "slack"]) {
       check("lane_start", { sourceId: "source", title: "title", cwd: workspace, kickoff, ...modelChoice, destination: { ...destination, platform } }, true);
     }
